@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Hand Effects • Liquid Glass</title>
+  <style>
+    :root {
+      --glass-bg: rgba(18, 24, 42, 0.42);
+      --glass-bg-strong: rgba(24, 32, 56, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-highlight: rgba(255, 255, 255, 0.35);
+      --text-main: #f8fafc;
+      --text-muted: rgba(241, 245, 249, 0.72);
+      --accent-pink: #ff85b3;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-purple: #c084fc;
+      --shadow-glass: 0 18px 45px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: #070b14;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Liquid Background Blobs */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 18%, rgba(56, 189, 248, 0.26), transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(244, 114, 182, 0.24), transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(168, 85, 247, 0.22), transparent 48%),
+        linear-gradient(165deg, #070b14 0%, #0d1528 55%, #090d18 100%);
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(65px);
+      opacity: 0.55;
+      animation: floatBlob 12s ease-in-out infinite alternate;
+    }
+
+    .blob-1 {
+      width: 280px;
+      height: 280px;
+      background: rgba(56, 189, 248, 0.42);
+      top: -60px;
+      left: -50px;
+    }
+
+    .blob-2 {
+      width: 320px;
+      height: 320px;
+      background: rgba(244, 114, 182, 0.36);
+      top: 25%;
+      right: -80px;
+      animation-delay: -4s;
+    }
+
+    .blob-3 {
+      width: 260px;
+      height: 260px;
+      background: rgba(139, 92, 246, 0.38);
+      bottom: 80px;
+      left: 12%;
+      animation-delay: -8s;
+    }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(24px, -22px) scale(1.12); }
+    }
+
+    /* Liquid Glass Surface */
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.05) 38%,
+        transparent 65%
+      );
+      pointer-events: none;
+    }
+
+    /* App Container */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 18px 16px calc(98px + env(safe-area-inset-bottom, 12px));
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-radius: 24px;
+      margin-bottom: 16px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff, #bae6fd, #fbcfe8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .pill-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    /* Views */
+    .view-section {
+      display: none;
+      animation: fadeView 0.24s ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeView {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Camera Stage Card */
+    .camera-card {
+      border-radius: 28px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    button.glass-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 16px;
+      padding: 10px 15px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(99, 102, 241, 0.42));
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    button.glass-btn:active {
+      transform: scale(0.96);
+    }
+
+    button.glass-btn.secondary {
+      background: rgba(255, 255, 255, 0.11);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .status-chip {
+      margin-left: auto;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #e0f2fe;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 7px 12px;
+      border-radius: 999px;
+      max-width: 100%;
+    }
+
+    /* Kamera tetap di dalam frame, tidak full layar */
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #030712;
+    }
+
+    #webcam {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0.01;
+      pointer-events: none;
+    }
+
+    #effect-canvas {
+      position: relative;
+      z-index: 2;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .gesture-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .gesture-item {
+      padding: 10px 10px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: center;
+    }
+
+    .gesture-item strong {
+      display: block;
+      font-size: 0.8rem;
+      color: #ffffff;
+    }
+
+    .gesture-item span {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Home & Profile Cards */
+    .info-card {
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .info-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .info-card p {
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .info-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .feature-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: #e2e8f0;
+      font-size: 0.86rem;
+      line-height: 1.65;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.45), rgba(56, 189, 248, 0.45));
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      padding: 12px 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: center;
+    }
+
+    .stat-box .num {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-box .lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Liquid Glass Bottom Menu Bar */
+    .bottom-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      z-index: 30;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+
+    .bottom-dock {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 440px;
+      padding: 7px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-btn span {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
+      border-color: rgba(255, 255, 255, 0.34);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="top-header liquid-glass">
+      <div>
+        <h1 class="brand-title">Hand Effects Studio</h1>
+        <p class="brand-sub">Liquid Glass Camera Reaction</p>
+      </div>
+      <div class="pill-badge" id="mirror-indicator">Cermin: Aktif</div>
+    </header>
+
+    <!-- VIEW 1: VIDEOREACTION (Default) -->
+    <section id="view-videoreaction" class="view-section active">
+      <div class="camera-card liquid-glass">
+        <div class="controls-row">
+          <button id="start-btn" class="glass-btn">Aktifkan Kamera</button>
+          <button id="flip-btn" class="glass-btn secondary">Balik Arah</button>
+          <button id="clear-btn" class="glass-btn secondary">Reset</button>
+          <span id="status-text" class="status-chip">Status: Siap</span>
+        </div>
+
+        <div class="stage">
+          <video id="webcam" autoplay playsinline webkit-playsinline muted></video>
+          <canvas id="effect-canvas" width="640" height="480"></canvas>
+        </div>
+
+        <div class="gesture-pills">
+          <div class="gesture-item">
+            <strong>Love / 2 Tangan</strong>
+            <span>Hati pastel &amp; kilau</span>
+          </div>
+          <div class="gesture-item">
+            <strong>Jempol Bawah</strong>
+            <span>Badai hujan &amp; petir</span>
+          </div>
+          <div class="gesture-item">
+            <strong>Metal</strong>
+            <span>Disko, laser &amp; strobo</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: HOME -->
+    <section id="view-home" class="view-section">
+      <div class="info-card liquid-glass">
+        <h2>Panduan Efek Gestur</h2>
+        <p>
+          Semua efek dirender langsung di atas aliran kamera menggunakan MediaPipe Hands dan Canvas 2D agar responsif dan tetap di dalam frame.
+        </p>
+        <ul class="feature-list">
+          <li><strong>Love / Love 2 Tangan:</strong> Partikel hati berwajah imut, kilauan bintang, dan hati besar berdenyut.</li>
+          <li><strong>Jempol Bawah:</strong> Langit gelap badai, hujan deras miring, percikan cipratan bawah, dan petir bercabang multi-flash.</li>
+          <li><strong>Metal (Telunjuk + Kelingking):</strong> Sorot lampu klub, bola cahaya, beam laser berlapis glow, strobo, dan kilau panggung.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PROFIL -->
+    <section id="view-profile" class="view-section">
+      <div class="info-card liquid-glass">
+        <div class="profile-header">
+          <div class="avatar-ring">VR</div>
+          <div>
+            <h2 style="margin:0;">Video Reaction Creator</h2>
+            <p style="margin:2px 0 0; font-size:0.8rem;">Liquid Glass Edition • Real-Time Hands</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="num" id="stat-love">0</div>
+            <div class="lbl">Love</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="stat-rain">0</div>
+            <div class="lbl">Hujan+Petir</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="stat-disco">0</div>
+            <div class="lbl">Metal Disko</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- LIQUID GLASS BOTTOM MENU BAR -->
+  <nav class="bottom-dock-wrap" aria-label="Menu Navigasi Bawah">
+    <div class="bottom-dock">
+      <button class="nav-btn active" data-target="view-videoreaction" type="button">
+        <svg viewBox="0 0 24 24">
+          <path d="M23 7l-7 5 7 5V7z"></path>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+        <span>VideoReaction</span>
+      </button>
+
+      <button class="nav-btn" data-target="view-home" type="button">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20h14V9.5"></path>
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button class="nav-btn" data-target="view-profile" type="button">
+        <svg viewBox="0 0 24 24">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Profil</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // --- Navigasi Bottom Menu ---
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const viewSections = document.querySelectorAll(".view-section");
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.target;
+        navButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        viewSections.forEach((sec) => {
+          sec.classList.toggle("active", sec.id === targetId);
+        });
+      });
+    });
+
+    // --- Elemen Kamera & Canvas ---
+    const videoEl = document.getElementById("webcam");
+    const canvasEl = document.getElementById("effect-canvas");
+    const ctx = canvasEl.getContext("2d");
+    const startBtn = document.getElementById("start-btn");
+    const flipBtn = document.getElementById("flip-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const statusText = document.getElementById("status-text");
+    const mirrorIndicator = document.getElementById("mirror-indicator");
+
+    const statLoveEl = document.getElementById("stat-love");
+    const statRainEl = document.getElementById("stat-rain");
+    const statDiscoEl = document.getElementById("stat-disco");
+
+    // Arah cermin aktif default (geser ke kiri di depan kamera = geser ke kiri di layar)
+    let mirrorMode = true;
+    let cameraStream = null;
+    let isProcessingFrame = false;
+    let lastProcessTime = 0;
+
+    const HOLD_MS = 220;
+    const HEART_MAX = 75;
+    const PALETTE = [
+      ["#ffc2dc", "#e8649b"],
+      ["#ff9ec9", "#db4b88"],
+      ["#ffd6ea", "#e673b5"],
+      ["#ffd8c2", "#ea8872"],
+      ["#ebb8ff", "#c45ce0"],
+    ];
+    const LASER_COLORS = ["#00ff66", "#ff2a55", "#00e5ff", "#ff2aff", "#ffe600"];
+
+    let lastSeen = { heart: 0, rain: 0, disco: 0 };
+    let power = { heart: 1, rain: 1, disco: 1 };
+    let stats = { heart: 0, rain: 0, disco: 0 };
+    let prevActiveGesture = { heart: false, rain: false, disco: false };
+
+    let heartParticles = [];
+    let bigHeartPoints = [];
+    let rainDrops = [];
+    let rainSplashes = [];
+    let bolt = null;
+    let boltTime = -10;
+    let nextBoltAt = 0;
+    let wasRainActive = false;
+    let discoIntensity = 0;
+    let rainIntensity = 0;
+    let frameCount = 0;
+    let latestLandmarks = [];
+    let latestLabels = [];
+    let discoSparks = [];
+
+    for (let i = 0; i < 24; i++) {
+      discoSparks.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.2 + Math.random() * 2.4,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    flipBtn.addEventListener("click", () => {
+      mirrorMode = !mirrorMode;
+      mirrorIndicator.textContent = mirrorMode ? "Cermin: Aktif" : "Cermin: Normal";
+    });
+
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function handSize(lm) {
+      return dist(lm[0], lm[9]) + 1e-6;
+    }
+
+    function fingersUp(lm) {
+      const tips = [4, 8, 12, 16, 20];
+      const pips = [2, 6, 10, 14, 18];
+      const up = [dist(lm[4], lm[17]) > dist(lm[3], lm[17])];
+      for (let i = 1; i < 5; i++) {
+        up.push(dist(lm[tips[i]], lm[0]) > dist(lm[pips[i]], lm[0]));
+      }
+      return up;
+    }
+
+    function isThumbDown(lm, up) {
+      const size = handSize(lm);
+      const othersFolded = !up.slice(1).some(Boolean);
+      const pointingDown = lm[4].y > lm[3].y && lm[3].y > lm[2].y;
+      const belowKnuckle = lm[4].y > lm[5].y + 0.30 * size;
+      const vertical = Math.abs(lm[4].y - lm[2].y) > 0.85 * Math.abs(lm[4].x - lm[2].x);
+      const notTouchingIndex = dist(lm[4], lm[8]) > 0.42 * size;
+      return othersFolded && pointingDown && belowKnuckle && vertical && notTouchingIndex;
+    }
+
+    function isFingerHeart(lm, up) {
+      const close = dist(lm[4], lm[8]) < 0.46 * handSize(lm);
+      return close && !(up[2] || up[3] || up[4]);
+    }
+
+    // Deteksi Metal lebih responsif & toleran terhadap sudut tangan
+    function isRock(lm, up) {
+      const indexExtended = up[1] || (lm[8].y < lm[6].y - 0.015);
+      const pinkyExtended = up[4] || (lm[20].y < lm[18].y - 0.015);
+      const middleFolded = !up[2] && (lm[12].y > lm[10].y - 0.015);
+      const ringFolded = !up[3] && (lm[16].y > lm[14].y - 0.015);
+      return indexExtended && pinkyExtended && middleFolded && ringFolded;
+    }
+
+    function twoHandHeart(handsList) {
+      if (handsList.length < 2) return null;
+      const [a, b] = handsList;
+      const ref = (handSize(a) + handSize(b)) / 2;
+      if (dist(a[4], b[4]) < 0.85 * ref && dist(a[8], b[8]) < 0.85 * ref) {
+        return {
+          x: (a[4].x + b[4].x + a[8].x + b[8].x) / 4,
+          y: (a[4].y + b[4].y + a[8].y + b[8].y) / 4,
+        };
+      }
+      return null;
+    }
+
+    // Konversi koordinat normalisasi (0..1) ke koordinat canvas sesuai arah cermin
+    function toCanvasX(normX, w) {
+      return mirrorMode ? (1 - normX) * w : normX * w;
+    }
+
+    function toCanvasY(normY, h) {
+      return normY * h;
+    }
+
+    function drawHeartShape(cx, cy, size) {
+      ctx.beginPath();
+      for (let i = 0; i <= 48; i++) {
+        const t = (i / 48) * Math.PI * 2;
+        const hx = (16 * Math.pow(Math.sin(t), 3)) / 16;
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+        const px = cx + hx * size;
+        const py = cy + hy * size;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    function drawCuteHeart(cx, cy, size, fill, stroke, face = true) {
+      if (size < 2) return;
+      ctx.save();
+      drawHeartShape(cx, cy, size);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.2, size / 9);
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(cx - size * 0.45, cy - size * 0.35, Math.max(1.2, size * 0.18), Math.max(1, size * 0.1), -0.6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fill();
+
+      if (face && size >= 15) {
+        const eyeR = Math.max(1.6, size * 0.085);
+        const ey = cy + size * 0.08;
+        for (const sx of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(cx + sx * size * 0.52, cy + size * 0.28, Math.max(1.6, size * 0.1), 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 120, 155, 0.72)";
+          ctx.fill();
+
+          const ex = cx + sx * size * 0.3;
+          ctx.beginPath();
+          ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+          ctx.fillStyle = "#3c1e32";
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(cx, cy + size * 0.25, Math.max(2, size * 0.1), 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.lineWidth = Math.max(1.2, size / 18);
+        ctx.strokeStyle = "#3c1e32";
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawSparkle(cx, cy, s, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const k = 0.28;
+      const pts = [
+        [0, -1], [k, -k], [1, 0], [k, k],
+        [0, 1], [-k, k], [-1, 0], [-k, -k]
+      ];
+      pts.forEach(([px, py], idx) => {
+        const x = cx + px * s;
+        const y = cy + py * s;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function spawnHearts(cx, cy, count) {
+      for (let i = 0; i < count; i++) {
+        if (heartParticles.length >= HEART_MAX) break;
+        const [fill, outline] = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+        heartParticles.push({
+          kind: Math.random() < 0.72 ? "heart" : "spark",
+          x: cx + (Math.random() - 0.5) * 95,
+          y: cy + (Math.random() - 0.5) * 95,
+          vx: (Math.random() - 0.5) * 2.4,
+          vy: -2.4 - Math.random() * 2.2,
+          size: 11 + Math.random() * 14,
+          life: 36 + Math.floor(Math.random() * 24),
+          phase: Math.random() * Math.PI * 2,
+          fill,
+          outline,
+        });
+      }
+    }
+
+    function makeJagged(x, y, steps, stepH, spread, drift = 0) {
+      const pts = [[x, y]];
+      let cx = x, cy = y;
+      for (let i = 0; i < steps; i++) {
+        cx += (Math.random() * 2 - 1) * spread + drift;
+        cy += stepH * (0.65 + Math.random() * 0.55);
+        pts.push([cx, cy]);
+      }
+      return pts;
+    }
+
+    function makeBolt(w, h) {
+      const main = makeJagged(w * (0.12 + Math.random() * 0.76), 0, 8, h / 8, w * 0.055);
+      const paths = [main];
+      for (let b = 0; b < 3; b++) {
+        const idx = 2 + Math.floor(Math.random() * Math.max(1, main.length - 4));
+        const [bx, by] = main[idx];
+        paths.push(makeJagged(bx, by, 4, h / 11, w * 0.045, (Math.random() < 0.5 ? -1 : 1) * w * 0.035));
+      }
+      return paths;
+    }
+
+    // Efek Metal Disko lebih gagah & meriah (sorot lampu, laser berlapis, bola cahaya, kilau, strobo)
+    function drawDisco(nowSec, w, h, pwr) {
+      ctx.save();
+      ctx.fillStyle = `rgba(8, 10, 24, ${0.62 * discoIntensity})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sorot lampu panggung
+      const beams = 8;
+      for (let i = 0; i < beams; i++) {
+        const hue = Math.floor((nowSec * 105 + i * 32) % 360);
+        const x0 = ((i + 0.5) * w) / beams;
+        const angle = Math.sin(nowSec * 2.6 + i * 1.25) * 0.75;
+        const x1 = x0 + Math.tan(angle) * h;
+        ctx.fillStyle = `hsla(${hue}, 100%, 58%, ${0.30 * discoIntensity})`;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 11, 0);
+        ctx.lineTo(x0 + 11, 0);
+        ctx.lineTo(x1 + 125, h);
+        ctx.lineTo(x1 - 125, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Bola cahaya / disco orbs
+      const orbCount = pwr >= 2 ? 9 : 6;
+      for (let k = 0; k < orbCount; k++) {
+        const ox = ((Math.sin(nowSec * 1.3 + k * 2.1) * 0.42 + 0.5) * w);
+        const oy = ((Math.cos(nowSec * 1.7 + k * 1.6) * 0.32 + 0.36) * h);
+        const r = (24 + (k % 4) * 12) * (0.85 + 0.2 * Math.sin(nowSec * 6 + k));
+        const hue = Math.floor((nowSec * 140 + k * 45) % 360);
+        const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, r);
+        grad.addColorStop(0, `hsla(${hue}, 100%, 82%, ${0.72 * discoIntensity})`);
+        grad.addColorStop(0.55, `hsla(${(hue + 35) % 360}, 100%, 55%, ${0.32 * discoIntensity})`);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(ox, oy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Sinar laser berlapis (glow luar + inti tajam)
+      const emitters = [[0, 0], [w, 0], [w * 0.5, 0]];
+      if (pwr >= 2) emitters.push([w * 0.25, 0], [w * 0.75, 0]);
+      const cx = w * 0.5, cy = h * 0.62, len = Math.hypot(w, h) * 2.1;
+
+      emitters.forEach(([ox, oy], ei) => {
+        const color = LASER_COLORS[ei % LASER_COLORS.length];
+        const base = Math.atan2(cy - oy, cx - ox);
+        const rays = pwr >= 2 ? 6 : 5;
+        for (let rIdx = 0; rIdx < rays; rIdx++) {
+          const ang = base + (62 * Math.PI / 180) * Math.sin(nowSec * 2.1 + rIdx * 0.85 + ei * 1.35);
+          const ex = ox + Math.cos(ang) * len;
+          const ey = oy + Math.sin(ang) * len;
+
+          ctx.globalAlpha = 0.28 * discoIntensity;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.9 * discoIntensity;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+        }
+      });
+
+      // Kilauan panggung
+      for (const sp of discoSparks) {
+        const blink = 0.4 + 0.6 * Math.abs(Math.sin(nowSec * 7 + sp.phase));
+        ctx.globalAlpha = blink * discoIntensity;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(sp.x * w, sp.y * h, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Strobo ketukan
+      if ((nowSec * 4) % 1.0 < 0.12) {
+        ctx.globalAlpha = 0.18 * discoIntensity;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+
+    // Efek Hujan + Petir lebih gagah (hujan deras, cipratan bawah, petir bercabang & kilatan berlapis)
+    function drawRain(nowMs, nowSec, w, h, active, pwr) {
+      rainIntensity += ((active ? 1 : 0) - rainIntensity) * 0.14;
+      if (active) {
+        if (!wasRainActive) nextBoltAt = nowMs + 220 + Math.random() * 420;
+        const dropBatch = (pwr >= 2 ? 26 : 18);
+        for (let i = 0; i < dropBatch; i++) {
+          rainDrops.push({
+            x: Math.random() * (w + 60),
+            y: -25,
+            vx: -3.2 - Math.random() * 1.5,
+            vy: 18 + Math.random() * 14,
+            len: 18 + Math.random() * 22,
+          });
+        }
+        if (nowMs >= nextBoltAt) {
+          bolt = makeBolt(w, h);
+          boltTime = nowSec;
+          nextBoltAt = nowMs + (550 + Math.random() * 1050) / pwr;
+        }
+      }
+      wasRainActive = active;
+
+      if (rainIntensity > 0.02) {
+        ctx.fillStyle = `rgba(14, 30, 62, ${0.46 * rainIntensity})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(195, 230, 255, 0.82)";
+      ctx.lineWidth = 2.2;
+      rainDrops = rainDrops.filter((d) => {
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x + d.vx * 2.2, d.y + d.len);
+        ctx.stroke();
+
+        d.x += d.vx;
+        d.y += d.vy;
+
+        if (d.y >= h - 10) {
+          for (let s = 0; s < 2; s++) {
+            rainSplashes.push({
+              x: d.x,
+              y: h - 4,
+              vx: (Math.random() - 0.5) * 4.5,
+              vy: -2.2 - Math.random() * 3.2,
+              life: 10,
+            });
+          }
+          return false;
+        }
+        return d.x > -60;
+      });
+
+      ctx.fillStyle = "rgba(215, 240, 255, 0.85)";
+      rainSplashes = rainSplashes.filter((sp) => {
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.35;
+        sp.life -= 1;
+        return sp.life > 0;
+      });
+      ctx.restore();
+
+      const age = nowSec - boltTime;
+      if (bolt && age < 0.42) {
+        ctx.save();
+        const flicker = !(age > 0.1 && age < 0.13);
+        if (flicker) {
+          bolt.forEach((pts, idx) => {
+            const scaleW = idx === 0 ? 1 : 0.65;
+            ctx.beginPath();
+            pts.forEach(([px, py], i) => {
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.strokeStyle = "rgba(90, 170, 255, 0.55)";
+            ctx.lineWidth = 10 * scaleW;
+            ctx.stroke();
+
+            ctx.beginPath();
+            pts.forEach(([px, py], i) => {
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3.2 * scaleW;
+            ctx.stroke();
+          });
+        }
+        const flash = 0.45 * Math.max(0, 1 - age / 0.42);
+        ctx.fillStyle = `rgba(235, 246, 255, ${flash})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+    }
+
+    // Gambar landmark tangan dengan koordinat yang mengikuti arah cermin
+    function drawOrientedLandmarks(lm, w, h) {
+      const mapped = lm.map((pt) => ({
+        x: toCanvasX(pt.x, w) / w,
+        y: toCanvasY(pt.y, h) / h,
+        z: pt.z || 0,
+      }));
+      drawConnectors(ctx, mapped, HAND_CONNECTIONS, { color: "#00ff99", lineWidth: 2.2 });
+      drawLandmarks(ctx, mapped, { color: "#ff4d79", lineWidth: 1.2, radius: 3.2 });
+    }
+
+    function renderLoop() {
+      const nowMs = performance.now();
+      const nowSec = nowMs / 1000;
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (videoEl.readyState >= 2) {
+        ctx.save();
+        if (mirrorMode) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(videoEl, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#060b16";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+        ctx.font = "600 15px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Klik 'Aktifkan Kamera' untuk mulai", w / 2, h / 2);
+        ctx.textAlign = "left";
+      }
+
+      const discoActive = nowMs - lastSeen.disco < HOLD_MS;
+      discoIntensity += ((discoActive ? 1 : 0) - discoIntensity) * 0.18;
+      if (discoIntensity > 0.02) {
+        drawDisco(nowSec, w, h, power.disco);
+      }
+
+      drawRain(nowMs, nowSec, w, h, nowMs - lastSeen.rain < HOLD_MS, power.rain);
+
+      for (const lm of latestLandmarks) {
+        drawOrientedLandmarks(lm, w, h);
+      }
+
+      ctx.save();
+      ctx.font = "700 14px -apple-system, sans-serif";
+      for (const lbl of latestLabels) {
+        const tx = Math.max(12, Math.min(w - 170, lbl.x - 50));
+        const ty = Math.max(24, Math.min(h - 14, lbl.y + 28));
+        ctx.fillStyle = "rgba(9, 14, 26, 0.68)";
+        ctx.fillRect(tx - 6, ty - 15, ctx.measureText(lbl.text).width + 12, 21);
+        ctx.fillStyle = "#4ade80";
+        ctx.fillText(lbl.text, tx, ty);
+      }
+      ctx.restore();
+
+      heartParticles = heartParticles.filter((p) => {
+        p.x += p.vx + Math.sin(p.phase) * 1.25;
+        p.y += p.vy;
+        p.phase += 0.22;
+        p.life -= 1;
+        if (p.life <= 0) return false;
+        const s = p.size * Math.min(1, p.life / 18);
+        if (p.kind === "heart") {
+          drawCuteHeart(p.x, p.y, s, p.fill, p.outline, true);
+        } else {
+          drawSparkle(p.x, p.y, s * 0.88, "#fff275");
+        }
+        return true;
+      });
+
+      if (nowMs - lastSeen.heart < HOLD_MS) {
+        for (const pt of bigHeartPoints) {
+          const pulse = 1 + 0.13 * Math.sin(nowSec * 9.5);
+          drawCuteHeart(pt.x, pt.y - 58, 32 * pulse, "#ffc2dc", "#e8649b", true);
+        }
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+    renderLoop();
+
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.52,
+      minTrackingConfidence: 0.48
+    });
+
+    hands.onResults((results) => {
+      const nowMs = performance.now();
+      latestLandmarks = results.multiHandLandmarks || [];
+      latestLabels = [];
+      bigHeartPoints = [];
+
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+      const counts = { heart: 0, rain: 0, disco: 0 };
+      const spawnPts = [];
+      const activeNames = [];
+
+      if (latestLandmarks.length > 0) {
+        const center = twoHandHeart(latestLandmarks);
+        latestLandmarks.forEach((lm, idx) => {
+          const up = fingersUp(lm);
+          const rawLabel = results.multiHandedness?.[idx]?.classification?.[0]?.label;
+          const side = rawLabel === "Left" ? "Kiri" : "Kanan";
+          let gName = "";
+
+          if (center) {
+            counts.heart += 1;
+            gName = "Love 2 tangan";
+          } else if (isFingerHeart(lm, up)) {
+            counts.heart += 1;
+            gName = "Love";
+            const px = toCanvasX((lm[4].x + lm[8].x) / 2, w);
+            const py = toCanvasY((lm[4].y + lm[8].y) / 2, h);
+            spawnPts.push([px, py, 3]);
+            bigHeartPoints.push({ x: px, y: py });
+          } else if (isThumbDown(lm, up)) {
+            counts.rain += 1;
+            gName = "Jempol bawah";
+          } else if (isRock(lm, up)) {
+            counts.disco += 1;
+            gName = "Metal";
+          }
+
+          if (gName) activeNames.push(gName);
+          latestLabels.push({
+            x: toCanvasX(lm[0].x, w),
+            y: toCanvasY(lm[0].y, h),
+            text: `${side}: ${up.filter(Boolean).length} jari${gName ? " | " + gName : ""}`
+          });
+        });
+
+        if (center) {
+          const cx = toCanvasX(center.x, w);
+          const cy = toCanvasY(center.y, h);
+          spawnPts.push([cx, cy, 5]);
+          bigHeartPoints.push({ x: cx, y: cy });
+        }
+      }
+
+      for (const k of ["heart", "rain", "disco"]) {
+        const activeNow = counts[k] > 0;
+        if (activeNow) {
+          lastSeen[k] = nowMs;
+          power[k] = Math.min(2, counts[k]);
+          if (!prevActiveGesture[k]) {
+            stats[k] += 1;
+            statLoveEl.textContent = stats.heart;
+            statRainEl.textContent = stats.rain;
+            statDiscoEl.textContent = stats.disco;
+          }
+        }
+        prevActiveGesture[k] = activeNow;
+      }
+
+      frameCount++;
+      if (frameCount % 2 === 0) {
+        for (const [hx, hy, cnt] of spawnPts) {
+          spawnHearts(hx, hy, cnt);
+        }
+      }
+
+      statusText.textContent = activeNames.length > 0
+        ? `Status: ${activeNames.join(", ")}`
+        : "Status: Kamera aktif";
+    });
+
+    async function detectionLoop(now) {
+      if (
+        cameraStream &&
+        videoEl.readyState >= 2 &&
+        !isProcessingFrame &&
+        now - lastProcessTime > 45
+      ) {
+        isProcessingFrame = true;
+        lastProcessTime = now;
+        try {
+          await hands.send({ image: videoEl });
+        } catch (e) {
+          // Abaikan frame sementara saat transisi
+        } finally {
+          isProcessingFrame = false;
+        }
+      }
+      requestAnimationFrame(detectionLoop);
+    }
+    requestAnimationFrame(detectionLoop);
+
+    startBtn.addEventListener("click", async () => {
+      try {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((t) => t.stop());
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          },
+          audio: false
+        });
+        cameraStream = stream;
+        videoEl.srcObject = stream;
+        await videoEl.play();
+        statusText.textContent = "Status: Kamera aktif";
+      } catch (err) {
+        statusText.textContent = `Izin kamera gagal: ${err.message}`;
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      heartParticles = [];
+      rainDrops = [];
+      rainSplashes = [];
+      bolt = null;
+      lastSeen = { heart: 0, rain: 0, disco: 0 };
+      statusText.textContent = "Status: Efek direset";
+    });
+  </script>
+</body>
+</html>
